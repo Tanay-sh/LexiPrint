@@ -1,6 +1,7 @@
 package com.lexiprint.tools;
 
 import com.lexiprint.dao.Db;
+import com.lexiprint.dao.WordDao;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,11 +19,14 @@ import java.util.List;
 public class InitDb {
     public static void main(String[] args) throws Exception {
         String seed = Files.exists(Path.of("db/seed.sql")) ? "db/seed.sql" : "db/seed-mini.sql";
-        try (Connection c = new Db(Db.loadConfig()).connect()) {
+        Db db = new Db(Db.loadConfig());
+        try (Connection c = db.connect()) {
             for (String file : new String[] {"db/schema.sql", seed, "db/demo_profiles.sql"}) {
                 run(c, Path.of(file));
             }
         }
+        new WordDao(db).saveAllSoundCodes();   // SQL cannot run our Java encoders
+        System.out.println("Saved Soundex and Metaphone codes");
     }
 
     /** A statement ends at a line that ends with ';'. Lines starting with -- are comments. */

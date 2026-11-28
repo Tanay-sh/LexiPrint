@@ -1,6 +1,11 @@
 package com.lexiprint.service;
 
+import com.lexiprint.algo.BKTree;
 import com.lexiprint.algo.MergeSort;
+import com.lexiprint.algo.Metaphone;
+import com.lexiprint.algo.PhoneticEncoder;
+import com.lexiprint.algo.Soundex;
+import com.lexiprint.algo.Trie;
 import com.lexiprint.dao.WordDao;
 import com.lexiprint.exception.DuplicateWordException;
 import com.lexiprint.exception.ValidationException;
@@ -12,11 +17,13 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.TreeMap;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -36,6 +43,13 @@ public class DictionaryService {
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
     private final Map<String, WordEntry> exact = new HashMap<>();      // O(1) exact lookup
     private final TreeMap<String, WordEntry> sorted = new TreeMap<>(); // A-Z browsing
+    private final Trie trie = new Trie();                              // prefix search
+    private final BKTree fuzzy = new BKTree();                         // "within distance r"
+    private final PhoneticEncoder soundex = new Soundex();
+    private final PhoneticEncoder metaphone = new Metaphone();
+    // Sound code -> every word with that code.
+    private final Map<String, Set<String>> soundexBuckets = new HashMap<>();
+    private final Map<String, Set<String>> metaphoneBuckets = new HashMap<>();
 
     public DictionaryService(WordDao dao) {
         this.dao = dao;
@@ -56,11 +70,42 @@ public class DictionaryService {
     private void index(WordEntry entry) {
         exact.put(entry.getWord(), entry);
         sorted.put(entry.getWord(), entry);
+        trie.insert(entry.getWord());
+        fuzzy.add(entry.getWord());
+        addToBucket(soundexBuckets, soundex.encode(entry.getWord()), entry.getWord());
+        addToBucket(metaphoneBuckets, metaphone.encode(entry.getWord()), entry.getWord());
     }
 
     private void unindex(WordEntry entry) {
         exact.remove(entry.getWord());
         sorted.remove(entry.getWord());
+        trie.remove(entry.getWord());
+        fuzzy.remove(entry.getWord());
+        removeFromBucket(soundexBuckets, soundex.encode(entry.getWord()), entry.getWord());
+        removeFromBucket(metaphoneBuckets, metaphone.encode(entry.getWord()), entry.getWord());
+    }
+
+    private static void addToBucket(Map<String, Set<String>> buckets, String code, String word) {
+        buckets.computeIfAbsent(code, key -> new TreeSet<>()).add(word);
+    }
+
+    private static void removeFromBucket(Map<String, Set<String>> buckets, String code, String word) {
+        Set<String> bucket = buckets.get(code);
+        if (bucket != null) {
+            bucket.remove(word);
+        }
+    }
+
+    /** Words in the same Soundex or Metaphone bucket as this spelling. */
+    public List<String> soundsLike(String word, boolean useMetaphone) {
+        String code = (useMetaphone ? metaphone : soundex).encode(word);
+        lock.readLock().lock();
+        try {
+            Map<String, Set<String>> buckets = useMetaphone ? metaphoneBuckets : soundexBuckets;
+            return new ArrayList<>(buckets.getOrDefault(code, Set.of()));
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     public static String normalise(String word) {
@@ -102,6 +147,67 @@ public class DictionaryService {
             return new ArrayList<>(sorted.subMap(String.valueOf(letter), String.valueOf((char) (letter + 1))).values());
         } finally {
             lock.readLock().unlock();
+        }
+    }
+
+    /** Words that start with the prefix, most common first. */
+    public List<String> complete(String prefix, int limit) {
+        List<WordEntry> matches = new ArrayList<>();
+        lock.readLock().lock();
+        try {
+            for (String word : trie.startingWith(normalise(prefix))) {
+                matches.add(exact.get(word));
+            }
+        } finally {
+            lock.readLock().unlock();
+        }
+        sort(matches, "freq");
+        List<String> words = new ArrayList<>();
+        for (int i = 0; i < Math.min(limit, matches.size()); i++) {
+            words.add(matches.get(i).getWord());
+        }
+        return words;
+    }
+
+    /**
+     * Stage 1, recall: every word that could be what the user meant. Ranking happens later.
+     * pastChoices = words this profile chose before for exactly this typo.
+     */
+    public List<WordEntry> candidates(String typed, Set<String> pastChoices) {
+        lock.readLock().lock();
+        try {
+            // Short words get radius 1: at radius 2 almost every short word would match.
+            Set<String> found = new HashSet<>(fuzzy.search(typed, typed.length() <= 4 ? 1 : 2));
+            addSwaps(typed, found);
+            found.addAll(metaphoneBuckets.getOrDefault(metaphone.encode(typed), Set.of()));
+            for (String word : pastChoices) {
+                if (exact.containsKey(word)) {   // it may have been deleted since
+                    found.add(word);
+                }
+            }
+            List<WordEntry> entries = new ArrayList<>();
+            for (String word : found) {
+                entries.add(exact.get(word));
+            }
+            return entries;
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
+    /**
+     * Plain Levenshtein counts a swap ("teh" for "the") as 2 edits, so radius 1 would miss it.
+     * Trying each neighbouring swap costs only n-1 HashMap lookups.
+     */
+    private void addSwaps(String typed, Set<String> found) {
+        for (int i = 0; i + 1 < typed.length(); i++) {
+            char[] letters = typed.toCharArray();
+            letters[i] = typed.charAt(i + 1);
+            letters[i + 1] = typed.charAt(i);
+            String swapped = new String(letters);
+            if (exact.containsKey(swapped)) {
+                found.add(swapped);
+            }
         }
     }
 

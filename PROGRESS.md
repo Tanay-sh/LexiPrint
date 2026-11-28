@@ -5,14 +5,14 @@ Status: plan approved with an urgent rescope (2026-11-28): M1, M2-lite, M3, M4, 
 - [x] M0  Environment check, SPEC.md, CLAUDE.md, PROGRESS.md
 - [x] M0  Plan approved, git init (IntelliJ Maven, cache D:/m2repo)
 - [x] M1  Skeleton, schema, JDBC DAOs, CRUD, exact lookup, browse, categories, favorites, basic UI
-- [ ] M2  Seed importer + seed.sql
-- [ ] M3  Trie prefix search, Levenshtein, BK-tree, basic suggestions
-- [ ] M4  Keyboard-aware weighted distance, Soundex/Metaphone, two-stage ranking
-- [ ] M5  Profiles + Typo Fingerprint
-- [ ] M6  "Why?" visualizer
-- [ ] M7  Reverse dictionary
-- [ ] M8  Anagrams, rhymes, word graph
-- [ ] M9  Benchmark panel
+- [x] M2  Seed importer + seed.sql (lite: 300 words)
+- [x] M3  Trie prefix search, Levenshtein, BK-tree, basic suggestions
+- [x] M4  Keyboard-aware weighted distance, Soundex/Metaphone, two-stage ranking
+- [x] M5  Typo Fingerprint (lite: habits table, no heatmap)
+- [ ] (future scope) M6  "Why?" visualizer
+- [ ] (future scope) M7  Reverse dictionary
+- [ ] (future scope) M8  Anagrams, rhymes, word graph
+- [ ] (future scope) M9  Benchmark panel
 - [ ] M10 Polish + final docs pass
 
 ## Environment (checked 2026-11-27)

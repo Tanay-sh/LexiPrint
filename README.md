@@ -21,5 +21,19 @@ The Maven download cache is `D:/m2repo` (see `.mvn/maven.config`).
 ## Test
 `mvn test` (no MySQL needed).
 
+## Seed data
+`db/seed.sql` is committed, so the app works fully offline (only the optional audio button needs internet).
+It was built once by the importer, which caches API answers in `data/cache`:
+`mvn compile exec:java "-Dexec.mainClass=com.lexiprint.seed.SeedImporter"`
+
+## Data sources and licences
+- Word list and frequency ranks (`data/ngsl_1.2_stats.csv`): New General Service List 1.2 by
+  Browne, C., Culligan, B. and Phillips, J., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+  from https://www.newgeneralservicelist.com
+- Definitions: [Free Dictionary API](https://dictionaryapi.dev); the text comes from Wiktionary contributors, CC BY-SA.
+- Pronunciation audio: linked from Wikimedia Commons; each file has its own licence, shown under the word.
+- The share-alike licences cover this data (including `db/seed.sql`), not the Java code.
+- Showcase words also have hand-written definitions (`data/showcase_words.txt`).
+
 Re-running step 4 resets everything, including profiles and favorites.
 The demo profiles have no passwords: this is a demo feature, not security.

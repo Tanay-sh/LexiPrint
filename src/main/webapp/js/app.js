@@ -91,20 +91,59 @@ async function wordCard(entry) {
     entry.categories.length ? el('p', { class: 'meta' }, 'Categories: ' + entry.categories.join(', ')) : null);
 }
 
+// ---------- suggestions ----------
+function suggestionLink(typed, word) {
+  const link = wordLink(word);
+  link.addEventListener('click', async event => {
+    if (!profileId()) return;   // an ordinary link
+    event.preventDefault();
+    try {
+      await api('fingerprint?profile=' + profileId(), 'POST', { typed, chosen: word });
+    } catch (error) {
+      console.warn(error.message);   // not logged, but still show the word
+    }
+    location.hash = link.hash;
+  });
+  return link;
+}
+
+function didYouMean(data) {
+  if (!data.suggestions.length) {
+    return el('p', {}, `"${data.query}" is not in the dictionary, and nothing is close. `,
+      el('a', { href: '#/manage' }, 'Add it'));
+  }
+  return el('section', { class: 'card' },
+    el('h2', {}, `"${data.query}" is not in the dictionary. Did you mean:`),
+    el('p', { class: 'meta' }, profileId() ? 'Clicking a word teaches your Typo Fingerprint.'
+      : 'Pick a profile to make these suggestions learn your habits.'),
+    el('ul', { class: 'words' }, ...data.suggestions.map(s => el('li', {},
+      suggestionLink(data.query, s.word), s.definition,
+      el('p', { class: 'meta' }, `score ${s.score.toFixed(2)} (lower is better): ${s.reasons.join('; ')}`)))));
+}
+
 // ---------- pages ----------
 async function searchPage(query) {
   const input = el('input', { type: 'search', placeholder: 'Type a word', 'aria-label': 'Word', autocomplete: 'off' });
   input.value = query || '';
   const result = el('div');
+  // Autocomplete: the browser's own <datalist> shows what the Java Trie returns.
+  const options = el('datalist', { id: 'completions' });
+  input.setAttribute('list', 'completions');
+  input.addEventListener('input', async () => {
+    const prefix = input.value.trim();
+    const words = prefix ? await api('prefix?q=' + enc(prefix)) : [];
+    if (prefix === input.value.trim()) options.replaceChildren(...words.map(w => el('option', { value: w })));
+  });
   view.replaceChildren(el('form', { class: 'search', onsubmit: event => {
     event.preventDefault();
     const target = '#/search/' + enc(input.value.trim().toLowerCase());
     if (location.hash === target) route(); else location.hash = target;
-  } }, input, el('button', {}, 'Search')), result);
+  } }, input, options, el('button', {}, 'Search')), result);
   input.focus();
   if (!query) return;
   try {
-    result.replaceChildren(await wordCard(await api('words/' + enc(query))));
+    const data = await api('search?q=' + enc(query) + '&profile=' + profileId());
+    result.replaceChildren(data.found ? await wordCard(data.found) : didYouMean(data));
   } catch (error) {
     showError(result, error);
   }
@@ -179,6 +218,70 @@ async function favoritesPage() {
   const words = await api('favorites?profile=' + profileId());
   view.append(words.length ? el('ul', { class: 'words' }, ...words.map(w => el('li', {}, wordLink(w))))
     : el('p', {}, 'No favorites yet. Open a word and press Save.'));
+}
+
+// ---------- word lab: sounds-like ----------
+async function labPage(argument) {
+  const [first = 'fonetik', second = 'phonetic'] = (argument || '').split(',').filter(Boolean);
+  const a = el('input', { 'aria-label': 'First spelling', maxlength: 64, required: '' });
+  const b = el('input', { 'aria-label': 'Second spelling', maxlength: 64, required: '' });
+  a.value = first;
+  b.value = second;
+  const result = el('div');
+  view.replaceChildren(el('h1', {}, 'Word Lab: sounds like'),
+    el('form', { class: 'row-actions', onsubmit: event => {
+      event.preventDefault();
+      const target = '#/lab/' + enc(a.value + ',' + b.value);
+      if (location.hash === target) route(); else location.hash = target;
+    } }, a, el('span', {}, 'compared with'), b, el('button', {}, 'Compare')), result);
+  try {
+    const data = await api(`lab?q=${enc(first)}&other=${enc(second)}`);
+    const row = (label, x, y) => el('tr', {}, el('th', {}, label), el('td', {}, x), el('td', {}, y),
+      el('td', {}, x === y ? '\u2713 match' : '\u2717 miss'));
+    const bucket = (title, words) => el('div', {}, el('h3', {}, title),
+      words.length ? el('div', {}, ...words.map(w => el('a', { class: 'chip', href: '#/search/' + enc(w) }, w)))
+        : el('p', {}, 'No dictionary word has this code.'));
+    result.replaceChildren(el('div', { class: 'table-wrap card' }, el('table', {},
+      el('tr', {}, el('th', {}, ''), el('th', {}, data.word.text), el('th', {}, data.other.text), el('th', {}, '')),
+      row('Soundex', data.word.soundex, data.other.soundex),
+      row('Metaphone', data.word.metaphone, data.other.metaphone))),
+      el('p', { class: 'meta' }, 'Soundex always keeps the first letter. Metaphone follows English sound rules (PH sounds like F).'),
+      bucket(`Same Soundex as "${data.word.text}"`, data.soundexWords),
+      bucket(`Same Metaphone as "${data.word.text}"`, data.metaphoneWords));
+  } catch (error) {
+    showError(result, error);
+  }
+}
+
+// ---------- my fingerprint ----------
+function table(headings, rows) {
+  return el('div', { class: 'table-wrap' }, el('table', {},
+    el('tr', {}, ...headings.map(h => el('th', {}, h))),
+    ...rows.map(cells => el('tr', {}, ...cells.map(c => el('td', {}, String(c)))))));
+}
+
+async function fingerprintPage() {
+  view.replaceChildren(el('h1', {}, 'My Fingerprint'));
+  if (!profileId()) {
+    view.append(el('p', {}, 'Pick a profile at the top to see what it has learned.'));
+    return;
+  }
+  const data = await api('fingerprint?profile=' + profileId());
+  if (!data.habits.length && !data.history.length) {
+    view.append(el('p', {}, 'Nothing learned yet. Search a misspelling and click the word you meant.'));
+    return;
+  }
+  view.append(el('h2', {}, 'Your habits'),
+    table(['Habit', 'Times', 'Usual cost', 'Your cost'], data.habits.map(h =>
+      [h.sentence, h.count, h.baseCost.toFixed(2), h.yourCost.toFixed(2)])),
+    el('p', { class: 'meta' }, data.formula + '. A lower cost ranks matching words higher.'),
+    el('h2', {}, 'Recent history'),
+    table(['You typed', 'You meant', 'When'], data.history.map(h => [h.typed, h.chosen, h.when])),
+    el('p', {}, el('button', { type: 'button', class: 'quiet', onclick: async () => {
+      if (!confirm('Forget everything learned for this profile?')) return;
+      await api('fingerprint?profile=' + profileId(), 'DELETE');
+      route();
+    } }, 'Reset fingerprint')));
 }
 
 // ---------- manage (add / edit / delete) ----------
@@ -260,7 +363,7 @@ async function managePage(word) {
 
 // ---------- routing: #/page/argument ----------
 const pages = { search: searchPage, browse: browsePage, categories: categoriesPage,
-  favorites: favoritesPage, manage: managePage };
+  favorites: favoritesPage, lab: labPage, fingerprint: fingerprintPage, manage: managePage };
 
 async function route() {
   const [, name = 'search', argument] = location.hash.split('/');

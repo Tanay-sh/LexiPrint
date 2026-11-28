@@ -1,5 +1,8 @@
 package com.lexiprint.dao;
 
+import com.lexiprint.algo.Metaphone;
+import com.lexiprint.algo.PhoneticEncoder;
+import com.lexiprint.algo.Soundex;
 import com.lexiprint.model.Meaning;
 import com.lexiprint.model.WordEntry;
 
@@ -78,8 +81,28 @@ public class WordDao {
                     entry.getAudioUrl(), entry.getAudioCredit(), entry.getFrequencyRank());
             entry.setId(id);
             insertChildren(c, entry);
+            saveSoundCodes(c, id, entry.getWord());
             c.commit();
         }
+    }
+
+    /** Fills the two indexed code columns for every word (used after loading a seed file). */
+    public void saveAllSoundCodes() throws SQLException {
+        List<WordEntry> words = loadAll();
+        try (Connection c = db.connect()) {
+            c.setAutoCommit(false);
+            for (WordEntry entry : words) {
+                saveSoundCodes(c, entry.getId(), entry.getWord());
+            }
+            c.commit();
+        }
+    }
+
+    private void saveSoundCodes(Connection c, int id, String word) throws SQLException {
+        PhoneticEncoder soundex = new Soundex();
+        PhoneticEncoder metaphone = new Metaphone();
+        Db.update(c, "UPDATE words SET soundex_code = ?, metaphone_code = ? WHERE id = ?",
+                soundex.encode(word), metaphone.encode(word), id);
     }
 
     /** Keeps the same words.id, so favourites survive an edit. */
@@ -94,6 +117,7 @@ public class WordDao {
             Db.update(c, "DELETE FROM word_categories WHERE word_id = ?", entry.getId());
             Db.update(c, "DELETE FROM word_relations WHERE word_id = ?", entry.getId());
             insertChildren(c, entry);
+            saveSoundCodes(c, entry.getId(), entry.getWord());
             c.commit();
         }
     }
