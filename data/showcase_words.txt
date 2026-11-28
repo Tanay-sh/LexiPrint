@@ -1,0 +1,54 @@
+# Demo words, always imported.
+# Format: word | part of speech | hand-written definition | example | category
+# Only the word is required. A hand-written meaning is shown first, before the API's meanings.
+weird|adjective|Strange and difficult to explain.|I heard a weird noise.|
+wired|adjective|Connected by wires.|The office has a wired network.|
+wire|noun|A long thin piece of metal.|The wire carries electricity.|
+fire|noun|The flames, heat and light produced by burning.|We sat around the fire.|
+hire|verb|To pay someone to work for you.|They want to hire two new engineers.|
+tier|noun|One of several levels placed one above another.|Our seats were in the top tier.|
+receive|verb|To get something that is given or sent to you.|You will receive a letter soon.|
+ceiling|noun|The upper inside surface of a room.|A fan hangs from the ceiling.|
+deceive|verb|To make someone believe something that is not true.|The label was designed to deceive buyers.|
+believe|verb|To think that something is true.|I believe you.|
+achieve|verb|To succeed in doing something by effort.|She worked hard to achieve her goal.|
+piece|noun|A part of something.|Have a piece of cake.|
+test|noun|A set of questions or actions used to check something.|We have a maths test today.|
+rest|verb|To stop working in order to relax.|Rest for a while before you continue.|
+best|adjective|Better than all others.|This is the best day of the week.|
+text|noun|Written words.|Read the text on the screen.|
+phonetic|adjective|Relating to the sounds of spoken language.|The dictionary gives a phonetic spelling.|
+claustrophobia|noun|The fear of closed, tight places.|His claustrophobia made him avoid small lifts.|feelings
+serendipity|noun|Finding something good by happy chance.|Meeting an old friend there was pure serendipity.|beautiful words
+petrichor|noun|The pleasant smell of rain falling on dry ground.|The first monsoon shower filled the air with petrichor.|beautiful words
+ephemeral|adjective|Lasting for a very short time.|The beauty of the sunset was ephemeral.|beautiful words
+nostalgia|noun|A warm and slightly sad feeling about the past.|The old song filled him with nostalgia.|feelings
+euphoria|noun|A feeling of very great happiness.|The win left the team in a state of euphoria.|feelings
+eloquent|adjective|Able to speak or write well and persuasively.|She gave an eloquent speech.|beautiful words
+friend|noun|A person you know well, like and trust.|She is my best friend.|
+their|determiner|Belonging to them.|The children left their bags here.|
+there|adverb|In or to that place.|Put the box over there.|
+because|conjunction|For the reason that.|I stayed in because it was raining.|
+separate||||
+necessary||||
+tomorrow||||
+beginning||||
+night||||
+knight||||
+knife||||
+phone||||
+photograph||||
+enough||||
+write||||
+right||||
+rite||||
+form||||
+from||||
+water||||
+apple||||food
+bread||||food
+rice||||food
+fruit||||food
+the|determiner|Used before a noun to point to a particular person or thing.|Close the door, please.|
+and|conjunction|Used to join words or parts of a sentence.|We had bread and butter.|
+of|preposition|Belonging to or connected with.|The colour of the sky changed.|
