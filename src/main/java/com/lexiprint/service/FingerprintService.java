@@ -4,6 +4,7 @@ import com.lexiprint.algo.Costs;
 import com.lexiprint.algo.WeightedDistance;
 import com.lexiprint.dao.TypoDao;
 import com.lexiprint.exception.ValidationException;
+import com.lexiprint.exception.WordNotFoundException;
 import com.lexiprint.model.Step;
 
 import java.sql.SQLException;
@@ -46,10 +47,13 @@ public class FingerprintService {
         if (typed.length() > 64 || !typed.matches("[a-z]+([ '-][a-z]+)*")) {
             throw new ValidationException("Only spellings made of letters are recorded");
         }
-        if (dictionary.find(typed) != null) {
+        if (dictionary.isKnown(typed)) {
             throw new ValidationException("'" + typed + "' is a real word, not a typo");
         }
-        String word = dictionary.get(chosen).getWord();
+        String word = DictionaryService.normalise(chosen);
+        if (!dictionary.isKnown(word)) {   // it may not be in MySQL yet
+            throw new WordNotFoundException("'" + word + "' is not a known word");
+        }
         typos.log(profileId, typed, word, mistakes(typed, word));
     }
 

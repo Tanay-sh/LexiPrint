@@ -26,7 +26,14 @@ The Maven download cache is `D:/m2repo` (see `.mvn/maven.config`).
 It was built once by the importer, which caches API answers in `data/cache`:
 `mvn compile exec:java "-Dexec.mainClass=com.lexiprint.seed.SeedImporter"`
 
+## All English words
+At startup, `data/enable1.txt` (about 173,000 spellings) is loaded into the Trie and BK-tree only.
+Searching one that MySQL lacks fetches its meaning from the Free Dictionary API (3-second limit) and
+saves it, so it works offline afterwards.
+
 ## Data sources and licences
+- Spellings (`data/enable1.txt`): the ENABLE word list (Alan Beale and others), released into the public
+  domain. Copy taken from https://github.com/dolph/dictionary. Filtered with `data/blocked_stems.txt`.
 - Word list and frequency ranks (`data/ngsl_1.2_stats.csv`): New General Service List 1.2 by
   Browne, C., Culligan, B. and Phillips, J., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
   from https://www.newgeneralservicelist.com

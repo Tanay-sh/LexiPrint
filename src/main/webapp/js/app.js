@@ -168,6 +168,11 @@ async function searchPage(query) {
       result.replaceChildren(await wordCard(data.found));
       return;
     }
+    if (data.notice) {   // a real word, but its meaning could not be fetched
+      result.replaceChildren(el('article', { class: 'card' },
+        el('h2', { class: 'headword' }, data.query), el('p', {}, data.notice)));
+      return;
+    }
     const starting = await prefixMatches(data.query, 10);
     result.replaceChildren(didYouMean(data));
     if (starting.length) {

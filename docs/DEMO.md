@@ -8,7 +8,8 @@
 3. On a projector, use Windows light mode (the page follows the system theme) and zoom to 125%.
 4. Have a terminal ready for `mvn test`. If `mvn` is not on your PATH, use the full path shown in `run.cmd`.
 
-Set the profile box to **(none)** to begin. Everything works offline except the Listen button.
+Set the profile box to **(none)** to begin. Stored words work offline. Fetching a new meaning and the Listen button need internet.
+To be safe, search your demo words once while online: they are then saved.
 
 ## 0:00 Dictionary basics (1 min)
 - Type `cl` and show the autocomplete (**Trie**). In **Browse A-Z**, type `th` in "Words starting with..." (live Trie prefix search); searching `wh` also lists its prefix matches. Search `ReCeIvE`: exact lookup ignores case (**HashMap**).
@@ -22,7 +23,7 @@ Set the profile box to **(none)** to begin. Everything works offline except the 
 | `recieve` | receive | a swap costs only 0.4 |
 | `teh` | the | the swap check: plain Levenshtein calls this 2 edits, beyond radius 1 |
 | `claustrofobia` | claustrophobia | 2 edits, and it also sounds the same |
-| `fonetik` | phonetic | 3 edits, too far for the BK-tree: only **Metaphone** finds it |
+| `perspacaious` | perspicacious | click it: the meaning is fetched live and saved |
 
 Read one score line aloud: each mistake has a cost, and sounding alike subtracts 0.3.
 
@@ -57,8 +58,10 @@ brute force on 200 random misspellings; the demo profile counts match their typo
 - **Thread safety?** A ReadWriteLock: many readers, or one writer. The database is written first.
 - **SQL injection?** Every query with user input uses PreparedStatement `?` marks.
 - **Normalisation?** 3NF. `confusion_stats` is a deliberate summary of `typo_log`, kept for speed.
-- **Limits?** About 300 words; definitions come from Wiktionary and some are wordy; the phonetic rules
-  are simplified English; profiles have no security.
+- **Limits?** About 173,000 spellings, but a meaning needs internet the first time. With so many
+  spellings, rare words can outrank a common one that has a worse score (searching `fonetik` now
+  lists phonetic third; show Metaphone in Word Lab instead).
+  Definitions come from Wiktionary, the phonetic rules are simplified English, and profiles have no security.
 
 ## Future scope (not built)
 - Animated "Why this suggestion?" view of the DP table

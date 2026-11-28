@@ -139,7 +139,7 @@ public class SeedImporter {
     }
 
     /** Fills the entry from the API's JSON. */
-    void parse(WordEntry entry, String json) {
+    public void parse(WordEntry entry, String json) {
         // A part of speech can appear in more than one block, so collect them by name.
         Map<String, List<Meaning>> byPart = new LinkedHashMap<>();
         List<String> synonyms = new ArrayList<>();
@@ -237,7 +237,7 @@ public class SeedImporter {
         return object.has(name) ? object.get(name).getAsString().replaceAll("\\s+", " ").strip() : "";
     }
 
-    static Pattern blockedPattern(List<String> stems) {
+    public static Pattern blockedPattern(List<String> stems) {
         // \b = start of a word, so the stem "anal" matches it but not "canal".
         // "analy" is excluded so that "analyse" and "analysis" survive.
         return Pattern.compile("(?i)\\b(?!analy|analog|cocktail|dickens|peacock)(" + String.join("|", stems) + ")");
@@ -247,7 +247,7 @@ public class SeedImporter {
         return blocked.matcher(text).find();
     }
 
-    private static List<String> lines(Path file) throws IOException {
+    public static List<String> lines(Path file) throws IOException {
         List<String> result = new ArrayList<>();
         for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
             if (!line.isBlank() && !line.startsWith("#")) {

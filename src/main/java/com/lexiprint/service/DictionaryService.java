@@ -15,6 +15,7 @@ import com.lexiprint.model.WordEntry;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -51,6 +52,10 @@ public class DictionaryService {
     private final Map<String, Set<String>> soundexBuckets = new HashMap<>();
     private final Map<String, Set<String>> metaphoneBuckets = new HashMap<>();
 
+    // The big English word list: spellings only, no meanings and nothing in MySQL.
+    // These words are in the Trie and the BK-tree (and in this set), and nowhere else.
+    private final Set<String> wordList = new HashSet<>();
+
     public DictionaryService(WordDao dao) {
         this.dao = dao;
     }
@@ -63,6 +68,38 @@ public class DictionaryService {
             }
         } finally {
             lock.writeLock().unlock();
+        }
+    }
+
+    /** Adds the big word list to the Trie and the BK-tree. Words in "blocked" are left out. */
+    public void loadWordList(List<String> words, Pattern blocked) {
+        List<String> clean = new ArrayList<>();
+        for (String word : words) {
+            if (WORD.matcher(word).matches() && (blocked == null || !blocked.matcher(word).find())) {
+                clean.add(word);
+            }
+        }
+        // A BK-tree built in A-Z order is lopsided (neighbours are all alike), so shuffle first.
+        Collections.shuffle(clean, new java.util.Random(1));
+        lock.writeLock().lock();
+        try {
+            for (String word : clean) {
+                wordList.add(word);
+                trie.insert(word);
+                fuzzy.add(word);
+            }
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    /** True if this is a word we know: stored in MySQL, or in the big list. */
+    public boolean isKnown(String word) {
+        lock.readLock().lock();
+        try {
+            return exact.containsKey(normalise(word)) || wordList.contains(normalise(word));
+        } finally {
+            lock.readLock().unlock();
         }
     }
 
@@ -79,8 +116,10 @@ public class DictionaryService {
     private void unindex(WordEntry entry) {
         exact.remove(entry.getWord());
         sorted.remove(entry.getWord());
-        trie.remove(entry.getWord());
-        fuzzy.remove(entry.getWord());
+        if (!wordList.contains(entry.getWord())) {   // a listed word stays searchable
+            trie.remove(entry.getWord());
+            fuzzy.remove(entry.getWord());
+        }
         removeFromBucket(soundexBuckets, soundex.encode(entry.getWord()), entry.getWord());
         removeFromBucket(metaphoneBuckets, metaphone.encode(entry.getWord()), entry.getWord());
     }
@@ -150,21 +189,36 @@ public class DictionaryService {
         }
     }
 
-    /** Words that start with the prefix. order: "alpha" or "freq" (most common first). */
+    /**
+     * Words that start with the prefix. Words stored in MySQL get the places first (so common words are
+     * never crowded out by rare ones), then words from the big list. order: "alpha" shows the chosen
+     * words A-Z; "freq" shows the most common first.
+     */
     public List<String> complete(String prefix, int limit, String order) {
-        List<WordEntry> matches = new ArrayList<>();
+        List<String> all;
+        List<WordEntry> stored = new ArrayList<>();
         lock.readLock().lock();
         try {
-            for (String word : trie.startingWith(normalise(prefix))) {
-                matches.add(exact.get(word));
+            all = trie.startingWith(normalise(prefix));   // already A-Z
+            for (String word : all) {
+                if (exact.containsKey(word)) {
+                    stored.add(exact.get(word));
+                }
             }
         } finally {
             lock.readLock().unlock();
         }
-        sort(matches, order);
-        List<String> words = new ArrayList<>();
-        for (int i = 0; i < Math.min(limit, matches.size()); i++) {
-            words.add(matches.get(i).getWord());
+        sort(stored, order);
+        Set<String> chosen = new LinkedHashSet<>();   // keeps the order and ignores repeats
+        for (int i = 0; i < stored.size() && chosen.size() < limit; i++) {
+            chosen.add(stored.get(i).getWord());
+        }
+        for (int i = 0; i < all.size() && chosen.size() < limit; i++) {
+            chosen.add(all.get(i));
+        }
+        List<String> words = new ArrayList<>(chosen);
+        if ("alpha".equals(order)) {
+            MergeSort.sort(words, Comparator.naturalOrder());
         }
         return words;
     }
@@ -172,6 +226,7 @@ public class DictionaryService {
     /**
      * Stage 1, recall: every word that could be what the user meant. Ranking happens later.
      * pastChoices = words this profile chose before for exactly this typo.
+     * Order: MySQL words by frequency rank, then list-only words A-Z (these have no meanings).
      */
     public List<WordEntry> candidates(String typed, Set<String> pastChoices) {
         lock.readLock().lock();
@@ -181,15 +236,23 @@ public class DictionaryService {
             addSwaps(typed, found);
             found.addAll(metaphoneBuckets.getOrDefault(metaphone.encode(typed), Set.of()));
             for (String word : pastChoices) {
-                if (exact.containsKey(word)) {   // it may have been deleted since
+                if (exact.containsKey(word) || wordList.contains(word)) {   // it may have been deleted since
                     found.add(word);
                 }
             }
-            List<WordEntry> entries = new ArrayList<>();
+            List<WordEntry> stored = new ArrayList<>();
+            List<WordEntry> listed = new ArrayList<>();
             for (String word : found) {
-                entries.add(exact.get(word));
+                if (exact.containsKey(word)) {
+                    stored.add(exact.get(word));
+                } else {
+                    listed.add(new WordEntry(word));
+                }
             }
-            return entries;
+            sort(stored, "freq");
+            sort(listed, "alpha");
+            stored.addAll(listed);
+            return stored;
         } finally {
             lock.readLock().unlock();
         }
@@ -205,7 +268,7 @@ public class DictionaryService {
             letters[i] = typed.charAt(i + 1);
             letters[i + 1] = typed.charAt(i);
             String swapped = new String(letters);
-            if (exact.containsKey(swapped)) {
+            if (exact.containsKey(swapped) || wordList.contains(swapped)) {
                 found.add(swapped);
             }
         }

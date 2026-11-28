@@ -39,8 +39,7 @@ public class SuggestionService {
      */
     public List<Suggestion> suggest(String typed, Map<String, Integer> habits, Set<String> pastChoices) {
         List<WordEntry> candidates = dictionary.candidates(typed, pastChoices);
-        // Start in frequency order; the stable merge sort keeps it for equal scores.
-        DictionaryService.sort(candidates, "freq");
+        // They arrive common-first; the stable merge sort keeps that order for equal scores.
         String typedSound = metaphone.encode(typed);
 
         List<Suggestion> ranked = new ArrayList<>();
@@ -56,7 +55,9 @@ public class SuggestionService {
                     - (soundsAlike ? Costs.PHONETIC_BONUS : 0)
                     - (chosenBefore ? Costs.HISTORY_BONUS : 0);
             score = Math.round(score * 1000) / 1000.0;   // so that tiny floating-point errors cannot break ties
-            ranked.add(new Suggestion(word, entry.getMeanings().get(0).getDefinition(), score,
+            String definition = entry.getMeanings().isEmpty() ? "Click to look up the meaning."
+                    : entry.getMeanings().get(0).getDefinition();
+            ranked.add(new Suggestion(word, definition, score,
                     reasons(alignment, soundsAlike, chosenBefore)));
         }
         MergeSort.sort(ranked, Comparator.comparingDouble(Suggestion::score));
