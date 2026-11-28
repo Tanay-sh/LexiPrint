@@ -121,6 +121,27 @@ function didYouMean(data) {
       el('p', { class: 'meta' }, `score ${s.score.toFixed(2)} (lower is better): ${s.reasons.join('; ')}`)))));
 }
 
+// ---------- prefix search (the Java Trie does the matching) ----------
+const prefixMatches = (prefix, limit) => api(`prefix?q=${enc(prefix)}&limit=${limit}&sort=alpha`);
+const wordChips = words => el('div', {}, ...words.map(w => el('a', { class: 'chip', href: '#/search/' + enc(w) }, w)));
+
+// A box that lists matching words while you type.
+function prefixBox() {
+  const input = el('input', { type: 'search', maxlength: 64, autocomplete: 'off', placeholder: 'e.g. comp' });
+  const matches = el('div', { 'aria-live': 'polite' });
+  input.addEventListener('input', async () => {
+    const prefix = input.value.trim();
+    try {
+      const words = prefix ? await prefixMatches(prefix, 50) : [];
+      if (prefix !== input.value.trim()) return;   // an older, slower answer: ignore it
+      matches.replaceChildren(!prefix ? '' : words.length ? wordChips(words) : el('p', {}, 'No words start with that.'));
+    } catch (error) {
+      showError(matches, error);
+    }
+  });
+  return el('section', { class: 'card' }, el('label', { class: 'field' }, 'Words starting with...', input), matches);
+}
+
 // ---------- pages ----------
 async function searchPage(query) {
   const input = el('input', { type: 'search', placeholder: 'Type a word', 'aria-label': 'Word', autocomplete: 'off' });
@@ -143,7 +164,16 @@ async function searchPage(query) {
   if (!query) return;
   try {
     const data = await api('search?q=' + enc(query) + '&profile=' + profileId());
-    result.replaceChildren(data.found ? await wordCard(data.found) : didYouMean(data));
+    if (data.found) {
+      result.replaceChildren(await wordCard(data.found));
+      return;
+    }
+    const starting = await prefixMatches(data.query, 10);
+    result.replaceChildren(didYouMean(data));
+    if (starting.length) {
+      result.prepend(el('section', { class: 'card' },
+        el('h2', {}, `Words starting with "${data.query}"`), wordChips(starting)));
+    }
   } catch (error) {
     showError(result, error);
   }
@@ -185,7 +215,7 @@ async function browsePage(letter = 'a') {
   const letters = el('div', { class: 'letters' }, ...'abcdefghijklmnopqrstuvwxyz'.split('').map(c =>
     el('a', { class: 'chip' + (c === letter ? ' active' : ''), href: '#/browse/' + c }, c.toUpperCase())));
   const list = el('div');
-  view.replaceChildren(el('h1', {}, 'Browse A-Z'), letters, list);
+  view.replaceChildren(el('h1', {}, 'Browse A-Z'), prefixBox(), letters, list);
   await pagedList(list, 'words?letter=' + enc(letter));
 }
 

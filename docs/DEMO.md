@@ -11,9 +11,9 @@
 Set the profile box to **(none)** to begin. Everything works offline except the Listen button.
 
 ## 0:00 Dictionary basics (1 min)
-- Type `cl` and show the autocomplete (**Trie**). Search `ReCeIvE`: exact lookup ignores case (**HashMap**).
+- Type `cl` and show the autocomplete (**Trie**). In **Browse A-Z**, type `th` in "Words starting with..." (live Trie prefix search); searching `wh` also lists its prefix matches. Search `ReCeIvE`: exact lookup ignores case (**HashMap**).
 - **Browse A-Z**, then change the sort menu (**TreeMap** range, **Comparator** chains, hand-written **merge sort**).
-- **Categories**: parts of speech come from the meanings table; custom ones are many-to-many.
+- **Categories**: parts of speech come from the meanings table, and each row shows that kind of meaning; custom ones are many-to-many.
 - **Manage words**: add a word, search it, delete it. MySQL and every in-memory index update together.
 
 ## 1:00 "Did you mean?" (1.5 min)

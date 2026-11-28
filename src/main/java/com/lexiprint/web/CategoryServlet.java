@@ -29,14 +29,16 @@ public class CategoryServlet extends ApiServlet {
         }
         name = DictionaryService.normalise(name);
         List<WordEntry> words = new ArrayList<>();
-        for (String word : categories.words(name, DictionaryService.PARTS_OF_SPEECH.contains(name))) {
+        boolean isPartOfSpeech = DictionaryService.PARTS_OF_SPEECH.contains(name);
+        for (String word : categories.words(name, isPartOfSpeech)) {
             WordEntry entry = dictionary.find(word);
             if (entry != null) {
                 words.add(entry);
             }
         }
         DictionaryService.sort(words, param(request, "sort", "alpha"));
-        return Page.of(words, intParam(request, "page", 1), intParam(request, "size", 20));
+        return Page.of(words, intParam(request, "page", 1), intParam(request, "size", 20),
+                isPartOfSpeech ? name : null);
     }
 
     @Override

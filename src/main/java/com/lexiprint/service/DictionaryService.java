@@ -150,8 +150,8 @@ public class DictionaryService {
         }
     }
 
-    /** Words that start with the prefix, most common first. */
-    public List<String> complete(String prefix, int limit) {
+    /** Words that start with the prefix. order: "alpha" or "freq" (most common first). */
+    public List<String> complete(String prefix, int limit, String order) {
         List<WordEntry> matches = new ArrayList<>();
         lock.readLock().lock();
         try {
@@ -161,7 +161,7 @@ public class DictionaryService {
         } finally {
             lock.readLock().unlock();
         }
-        sort(matches, "freq");
+        sort(matches, order);
         List<String> words = new ArrayList<>();
         for (int i = 0; i < Math.min(limit, matches.size()); i++) {
             words.add(matches.get(i).getWord());

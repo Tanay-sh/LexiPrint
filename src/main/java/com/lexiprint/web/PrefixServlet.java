@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.List;
 
-/** /api/prefix?q=re: autocomplete from the Trie. */
+/** /api/prefix?q=re&limit=10&sort=alpha: Trie prefix search. Defaults suit autocomplete. */
 public class PrefixServlet extends ApiServlet {
     private final DictionaryService dictionary;
 
@@ -16,6 +16,7 @@ public class PrefixServlet extends ApiServlet {
     @Override
     protected Object get(HttpServletRequest request) {
         String prefix = param(request, "q", "");
-        return prefix.isEmpty() ? List.of() : dictionary.complete(prefix, 8);
+        int limit = Math.max(1, Math.min(intParam(request, "limit", 8), 50));
+        return prefix.isEmpty() ? List.of() : dictionary.complete(prefix, limit, param(request, "sort", "freq"));
     }
 }
