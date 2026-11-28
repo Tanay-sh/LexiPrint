@@ -1,0 +1,6 @@
+target/
+config.properties
+data/cache/
+data/download/
+.idea/
+*.iml

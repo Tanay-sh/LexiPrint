@@ -1,0 +1,24 @@
+# Progress
+
+Status: plan approved with an urgent rescope (2026-11-28): M1, M2-lite, M3, M4, M5-lite. Freeze 18:30, demo 20:00.
+
+- [x] M0  Environment check, SPEC.md, CLAUDE.md, PROGRESS.md
+- [x] M0  Plan approved, git init (IntelliJ Maven, cache D:/m2repo)
+- [x] M1  Skeleton, schema, JDBC DAOs, CRUD, exact lookup, browse, categories, favorites, basic UI
+- [ ] M2  Seed importer + seed.sql
+- [ ] M3  Trie prefix search, Levenshtein, BK-tree, basic suggestions
+- [ ] M4  Keyboard-aware weighted distance, Soundex/Metaphone, two-stage ranking
+- [ ] M5  Profiles + Typo Fingerprint
+- [ ] M6  "Why?" visualizer
+- [ ] M7  Reverse dictionary
+- [ ] M8  Anagrams, rhymes, word graph
+- [ ] M9  Benchmark panel
+- [ ] M10 Polish + final docs pass
+
+## Environment (checked 2026-11-27)
+- Windows 11 Home; JDK 25.0.3 Temurin on PATH (JAVA_HOME unset); Git 2.54
+- Maven: not on PATH, but IntelliJ bundles 3.9.16 (works with JDK 25): `C:\Program Files\JetBrains\IntelliJ IDEA 2026.2.3\plugins\maven-plugin\lib\maven3\bin\mvn.cmd`
+- Disk: C: has ~70 MB free (D: 133 GB). Maven cache goes on D: (`MAVEN_ARGS=-Dmaven.repo.local=D:\m2`) until C: is cleaned
+- Connector/J 9.7.0 (26.x supports MySQL 8.4+ only); API limit 450 req/5 min/IP, import ~65 min
+- MySQL Server 8.0.46 running (service MySQL80); mysql.exe not on PATH; Workbench 8.0 CE installed
+- api.dictionaryapi.dev reachable (sends x-ratelimit-limit: 450)

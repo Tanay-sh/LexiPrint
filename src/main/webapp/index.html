@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lexiprint</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="#/search">Lexiprint<small>a dictionary that learns how you misspell</small></a>
+    <div class="who">
+      <label>Profile <select id="profile"></select></label>
+      <button id="new-profile" type="button" class="quiet">+ New</button>
+      <span class="note">Demo profiles: no login, no security</span>
+    </div>
+    <nav id="nav">
+      <a href="#/search">Search</a>
+      <a href="#/browse">Browse A-Z</a>
+      <a href="#/categories">Categories</a>
+      <a href="#/favorites">Favorites</a>
+      <a href="#/manage">Manage words</a>
+    </nav>
+  </header>
+  <main id="view" aria-live="polite"></main>
+  <footer>
+    Word list: NGSL 1.2 by Browne, Culligan &amp; Phillips (CC BY-SA 4.0).
+    Definitions: Free Dictionary API, text from Wiktionary contributors (CC BY-SA).
+    Audio: Wikimedia Commons, licence varies by file.
+  </footer>
+  <script src="/js/app.js"></script>
+</body>
+</html>
