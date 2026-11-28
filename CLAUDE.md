@@ -14,8 +14,7 @@ vanilla JS (fetch). No frameworks, CSS libraries or chart libraries.
 - Run: `mvn compile exec:java`, then open http://localhost:8080
 - Test: `mvn test` (algorithm tests only, no MySQL needed)
 - Seed importer (M2): `mvn compile exec:java -Dexec.mainClass=com.lexiprint.seed.SeedImporter`
-- Reset DB: run `db/schema.sql` then `db/seed.sql` (Workbench "Run SQL Script", or
-  `cmd /c "mysql -u root -p --default-character-set=utf8mb4 < db\schema.sql"`)
+- Reset DB: `mvn compile exec:java "-Dexec.mainClass=com.lexiprint.tools.InitDb"` (schema + seed + demo profiles + sound codes)
 
 ## Hard rules
 - Every algorithm and data structure is hand-written Java. Libraries are plumbing only.

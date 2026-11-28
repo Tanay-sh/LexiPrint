@@ -1,6 +1,6 @@
 # Progress
 
-Status: plan approved with an urgent rescope (2026-11-28): M1, M2-lite, M3, M4, M5-lite. Freeze 18:30, demo 20:00.
+Status: M1-M5 (lite) done and committed on 2026-11-28; demo script in docs/DEMO.md. Waiting on the student to run db/setup_user.sql on their MySQL.
 
 - [x] M0  Environment check, SPEC.md, CLAUDE.md, PROGRESS.md
 - [x] M0  Plan approved, git init (IntelliJ Maven, cache D:/m2repo)
@@ -13,7 +13,7 @@ Status: plan approved with an urgent rescope (2026-11-28): M1, M2-lite, M3, M4, 
 - [ ] (future scope) M7  Reverse dictionary
 - [ ] (future scope) M8  Anagrams, rhymes, word graph
 - [ ] (future scope) M9  Benchmark panel
-- [ ] M10 Polish + final docs pass
+- [ ] (future scope) M10 Polish + final docs pass
 
 ## Environment (checked 2026-11-27)
 - Windows 11 Home; JDK 25.0.3 Temurin on PATH (JAVA_HOME unset); Git 2.54

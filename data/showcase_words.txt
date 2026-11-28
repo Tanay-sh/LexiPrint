@@ -52,3 +52,5 @@ fruit||||food
 the|determiner|Used before a noun to point to a particular person or thing.|Close the door, please.|
 and|conjunction|Used to join words or parts of a sentence.|We had bread and butter.|
 of|preposition|Belonging to or connected with.|The colour of the sky changed.|
+word|noun|A unit of language that has a meaning.|What does this word mean?|
+where|adverb|In or to what place.|Where do you live?|
